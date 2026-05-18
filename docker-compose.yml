@@ -1,0 +1,32 @@
+services:
+  # ── Clash 代理容器 ──
+  clash:
+    image: metacubex/clash-meta:latest
+    container_name: cte-clash
+    restart: always
+    ports:
+      - "7890:7890"   # HTTP/S 代理
+      - "7891:7891"   # SOCKS5 代理
+      - "9090:9090"   # Dashboard API
+    volumes:
+      # 你的 Clash 配置文件
+      - ./clash/config.yaml:/root/.config/clash/config.yaml:ro
+      # Country.mmdb (自动下载)
+      - ./clash:/root/.config/clash
+
+  # ── 交易引擎 ──
+  engine:
+    build: .
+    container_name: cte-engine
+    restart: always
+    depends_on:
+      - clash
+    volumes:
+      - ./data_files:/app/data_files
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Shanghai
+      - CTE_EXCHANGE_SANDBOX=true
+      # 走 Clash 容器代理
+      - CTE_EXCHANGE_PROXY=http://cte-clash:7890
